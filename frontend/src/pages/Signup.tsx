@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Eye, EyeOff, NotebookPen } from "lucide-react";
 import ErrorMessage from "../components/ErrorMessage";
 import Loader from "../components/Loader";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
+import "./AuthPages.css";
 
 interface SignupErrors {
   name?: string;
@@ -14,11 +17,13 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Signup() {
   const { user, isLoading, signup } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [name, setName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
+  const [showPassword, setShowPassword] = useState<boolean>(false);
   const [fieldErrors, setFieldErrors] = useState<SignupErrors>({});
   const [serverError, setServerError] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -47,6 +52,9 @@ export default function Signup() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    if (isSubmitting) {
+      return;
+    }
     setServerError("");
 
     const errors = validate();
@@ -58,37 +66,45 @@ export default function Signup() {
     setIsSubmitting(true);
     try {
       await signup(name, email, password);
+      showToast("Account created successfully.", "success");
       navigate("/", { replace: true });
     } catch (error) {
-      setServerError(
-        error instanceof Error ? error.message : "Unable to create account. Please try again.",
-      );
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to create account. Please try again.";
+      setServerError(message);
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <main className="auth-page">
-      <section className="auth-card" aria-labelledby="signup-heading">
+    <div className="auth-page">
+      <div className="auth-card">
         <div className="auth-header">
-          <h1 id="signup-heading" className="auth-title">
-            Create your account
-          </h1>
-          <p className="auth-subtitle">Start organizing your notes in one place.</p>
+          <div className="auth-brand">
+            <span className="auth-brand-icon" aria-hidden="true">
+              <NotebookPen size={20} />
+            </span>
+            <span>NotesApp</span>
+          </div>
+          <h1 className="auth-title">Create your account</h1>
+          <p className="auth-subtitle">Start organizing your thoughts in seconds.</p>
         </div>
 
         <ErrorMessage message={serverError} />
 
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
-          <div className="form-group">
-            <label htmlFor="signup-name" className="form-label">
+          <div className="auth-field">
+            <label htmlFor="signup-name" className="auth-label">
               Name
             </label>
             <input
               id="signup-name"
               type="text"
-              className={fieldErrors.name ? "form-input form-input-error" : "form-input"}
+              autoComplete="name"
+              className={fieldErrors.name ? "auth-input auth-input--error" : "auth-input"}
               value={name}
               onChange={(event) => {
                 setName(event.target.value);
@@ -96,27 +112,27 @@ export default function Signup() {
                   setFieldErrors((prev) => ({ ...prev, name: undefined }));
                 }
               }}
-              placeholder="Your full name"
-              autoComplete="name"
-              disabled={isSubmitting}
               aria-invalid={Boolean(fieldErrors.name)}
               aria-describedby={fieldErrors.name ? "signup-name-error" : undefined}
+              placeholder="Jane Doe"
+              disabled={isSubmitting}
             />
             {fieldErrors.name ? (
-              <p id="signup-name-error" className="field-error">
+              <span id="signup-name-error" className="auth-field-error" aria-live="polite">
                 {fieldErrors.name}
-              </p>
+              </span>
             ) : null}
           </div>
 
-          <div className="form-group">
-            <label htmlFor="signup-email" className="form-label">
+          <div className="auth-field">
+            <label htmlFor="signup-email" className="auth-label">
               Email
             </label>
             <input
               id="signup-email"
               type="email"
-              className={fieldErrors.email ? "form-input form-input-error" : "form-input"}
+              autoComplete="email"
+              className={fieldErrors.email ? "auth-input auth-input--error" : "auth-input"}
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value);
@@ -124,59 +140,70 @@ export default function Signup() {
                   setFieldErrors((prev) => ({ ...prev, email: undefined }));
                 }
               }}
-              placeholder="you@example.com"
-              autoComplete="email"
-              disabled={isSubmitting}
               aria-invalid={Boolean(fieldErrors.email)}
               aria-describedby={fieldErrors.email ? "signup-email-error" : undefined}
+              placeholder="you@example.com"
+              disabled={isSubmitting}
             />
             {fieldErrors.email ? (
-              <p id="signup-email-error" className="field-error">
+              <span id="signup-email-error" className="auth-field-error" aria-live="polite">
                 {fieldErrors.email}
-              </p>
+              </span>
             ) : null}
           </div>
 
-          <div className="form-group">
-            <label htmlFor="signup-password" className="form-label">
+          <div className="auth-field">
+            <label htmlFor="signup-password" className="auth-label">
               Password
             </label>
-            <input
-              id="signup-password"
-              type="password"
-              className={fieldErrors.password ? "form-input form-input-error" : "form-input"}
-              value={password}
-              onChange={(event) => {
-                setPassword(event.target.value);
-                if (fieldErrors.password) {
-                  setFieldErrors((prev) => ({ ...prev, password: undefined }));
+            <div className="auth-input-wrap">
+              <input
+                id="signup-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                className={
+                  fieldErrors.password
+                    ? "auth-input auth-input--with-toggle auth-input--error"
+                    : "auth-input auth-input--with-toggle"
                 }
-              }}
-              placeholder="At least 8 characters"
-              autoComplete="new-password"
-              disabled={isSubmitting}
-              aria-invalid={Boolean(fieldErrors.password)}
-              aria-describedby={fieldErrors.password ? "signup-password-error" : undefined}
-            />
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  if (fieldErrors.password) {
+                    setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                  }
+                }}
+                aria-invalid={Boolean(fieldErrors.password)}
+                aria-describedby={fieldErrors.password ? "signup-password-error" : undefined}
+                placeholder="At least 8 characters"
+                disabled={isSubmitting}
+              />
+              <button
+                type="button"
+                className="auth-password-toggle"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+            </div>
             {fieldErrors.password ? (
-              <p id="signup-password-error" className="field-error">
+              <span id="signup-password-error" className="auth-field-error" aria-live="polite">
                 {fieldErrors.password}
-              </p>
+              </span>
             ) : null}
           </div>
 
-          <button type="submit" className="btn btn-primary btn-block" disabled={isSubmitting}>
-            {isSubmitting ? "Creating account..." : "Sign up"}
+          <button type="submit" className="auth-submit-btn" disabled={isSubmitting}>
+            {isSubmitting ? <span className="auth-btn-spinner" aria-hidden="true" /> : null}
+            <span>{isSubmitting ? "Creating account..." : "Create account"}</span>
           </button>
         </form>
 
         <p className="auth-footer">
-          Already have an account?{" "}
-          <Link to="/login" className="text-link">
-            Sign in
-          </Link>
+          Already have an account? <Link to="/login">Sign in</Link>
         </p>
-      </section>
-    </main>
+      </div>
+    </div>
   );
 }
