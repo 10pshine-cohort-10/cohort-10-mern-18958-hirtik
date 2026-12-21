@@ -1,3 +1,6 @@
+import { AlertCircle } from "lucide-react";
+import "./ErrorMessage.css";
+
 export interface ErrorMessageProps {
   message: string;
   onRetry?: () => void;
@@ -9,10 +12,13 @@ export default function ErrorMessage({ message, onRetry }: ErrorMessageProps) {
   }
 
   return (
-    <div className="error-banner" role="alert">
+    <div className="error-banner" role="alert" aria-live="assertive">
+      <span className="error-banner-icon" aria-hidden="true">
+        <AlertCircle size={20} />
+      </span>
       <p className="error-banner-text">{message}</p>
       {onRetry ? (
-        <button type="button" className="btn btn-secondary btn-sm" onClick={onRetry}>
+        <button type="button" className="error-banner-retry" onClick={onRetry}>
           Try again
         </button>
       ) : null}
