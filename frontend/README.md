@@ -1,3 +1,27 @@
+## Run frontend + backend together
+
+1. Start the backend server from `/backend` (defaults to `http://localhost:5000`).
+2. Copy `frontend/.env.example` to `frontend/.env` and set `VITE_API_URL=http://localhost:5000`.
+3. Install dependencies and start the Vite dev server from `/frontend`:
+   ```bash
+   npm install
+   npm run dev
+   ```
+4. Run unit tests and coverage:
+   ```bash
+   npm run test:coverage
+   ```
+
+## Design system
+
+Tokens are defined in `src/styles/tokens.css` (imported in `src/main.tsx`) and support both `prefers-color-scheme` and manual `data-theme="light" | "dark"` toggling:
+
+- **Fonts**: `@fontsource-variable/inter` (`"Inter Variable", "Inter", system-ui, sans-serif`)
+- **Scale**: `12px / 14px / 16px / 20px / 24px / 32px`, line-height `1.5` (body) and `1.25` (headings), weights `400 / 500 / 600`
+- **Colors (light / dark)**: `--bg`, `--surface`, `--surface-2`, `--border`, `--text`, `--text-muted`, `--primary`, `--primary-hover`, `--primary-soft`, `--on-primary`, `--accent`, `--success`, `--warning`, `--danger`
+- **Spacing & Radius**: 4 px spacing scale (`--space-1`..`--space-12`), `--radius-control: 8px`, `--radius-card: 16px`, `--radius-chip: 999px`
+- **Elevation & Motion**: `--shadow-card`, `--shadow-modal`, `150–200ms ease-out` transitions (respecting `prefers-reduced-motion`)
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
@@ -17,7 +41,7 @@ If you are developing a production application, we recommend updating the config
 
 ```js
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'coverage']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -52,7 +76,7 @@ import reactX from 'eslint-plugin-react-x'
 import reactDom from 'eslint-plugin-react-dom'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'coverage']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
