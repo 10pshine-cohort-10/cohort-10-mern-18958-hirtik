@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import "./ConfirmDialog.css";
 
 export interface ConfirmDialogProps {
   isOpen: boolean;
@@ -21,20 +22,47 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
     if (!isOpen) {
       return;
     }
 
+    const previousFocused = document.activeElement as HTMLElement | null;
+    cancelButtonRef.current?.focus();
+
     function handleKeyDown(event: KeyboardEvent): void {
       if (event.key === "Escape" && !isConfirming) {
         onCancel();
+        return;
+      }
+
+      if (event.key === "Tab" && panelRef.current) {
+        const focusable = panelRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusable.length === 0) {
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
+      previousFocused?.focus?.();
     };
   }, [isOpen, isConfirming, onCancel]);
 
@@ -53,6 +81,7 @@ export default function ConfirmDialog({
       }}
     >
       <div
+        ref={panelRef}
         className="dialog-panel"
         role="dialog"
         aria-modal="true"
@@ -68,8 +97,9 @@ export default function ConfirmDialog({
         </p>
         <div className="dialog-actions">
           <button
+            ref={cancelButtonRef}
             type="button"
-            className="btn btn-secondary"
+            className="dialog-btn dialog-btn-secondary"
             onClick={onCancel}
             disabled={isConfirming}
           >
@@ -77,11 +107,11 @@ export default function ConfirmDialog({
           </button>
           <button
             type="button"
-            className="btn btn-danger"
+            className="dialog-btn dialog-btn-danger"
             onClick={onConfirm}
             disabled={isConfirming}
           >
-            {isConfirming ? "Deleting..." : confirmLabel}
+            {isConfirming ? "Working..." : confirmLabel}
           </button>
         </div>
       </div>

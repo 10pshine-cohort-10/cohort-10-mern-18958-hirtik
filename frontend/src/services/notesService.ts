@@ -1,87 +1,21 @@
-import type { Note, NoteInput, User } from "../types";
-import { CURRENT_USER_KEY } from "./authService";
+import type { Note, NoteInput } from "../types";
+import { apiRequest } from "./apiClient";
 
-interface StoredNote extends Note {
-  userId: string;
-}
-
-const NOTES_KEY = "mern_notes_notes";
-const MOCK_DELAY_MS = 150;
-
-function delay(ms: number = MOCK_DELAY_MS): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function generateId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function readNotesStorage(): StoredNote[] {
+export async function getNotes(search?: string): Promise<Note[]> {
   try {
-    const raw = window.localStorage.getItem(NOTES_KEY);
-    if (!raw) {
-      return [];
+    const trimmed = search?.trim() ?? "";
+    const query = trimmed ? `?search=${encodeURIComponent(trimmed)}` : "";
+    const data = await apiRequest<Note[] | { notes?: Note[] }>(`/api/notes${query}`, {
+      method: "GET",
+    });
+
+    if (Array.isArray(data)) {
+      return data;
     }
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as StoredNote[]) : [];
-  } catch {
+    if (data && Array.isArray(data.notes)) {
+      return data.notes;
+    }
     return [];
-  }
-}
-
-function writeNotesStorage(notes: StoredNote[]): void {
-  try {
-    window.localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
-  } catch {
-    throw new Error("Unable to save notes to browser storage.");
-  }
-}
-
-function requireCurrentUser(): User {
-  try {
-    const raw = window.localStorage.getItem(CURRENT_USER_KEY);
-    if (!raw) {
-      throw new Error("You must be signed in to manage notes.");
-    }
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      !parsed ||
-      typeof parsed !== "object" ||
-      typeof (parsed as Record<string, unknown>).id !== "string"
-    ) {
-      throw new Error("Your session is invalid. Please sign in again.");
-    }
-    return parsed as User;
-  } catch (error) {
-    if (error instanceof Error) {
-      throw error;
-    }
-    throw new Error("You must be signed in to manage notes.", { cause: error });
-  }
-}
-
-function toPublicNote(note: StoredNote): Note {
-  return {
-    id: note.id,
-    title: note.title,
-    content: note.content,
-    createdAt: note.createdAt,
-    updatedAt: note.updatedAt,
-  };
-}
-
-export async function getNotes(): Promise<Note[]> {
-  try {
-    await delay();
-    const user = requireCurrentUser();
-    const allNotes = readNotesStorage();
-    return allNotes
-      .filter((note) => note.userId === user.id)
-      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-      .map(toPublicNote);
   } catch (error) {
     if (error instanceof Error) {
       throw error;
@@ -92,14 +26,15 @@ export async function getNotes(): Promise<Note[]> {
 
 export async function getNote(id: string): Promise<Note> {
   try {
-    await delay();
-    const user = requireCurrentUser();
-    const allNotes = readNotesStorage();
-    const found = allNotes.find((note) => note.id === id && note.userId === user.id);
-    if (!found) {
-      throw new Error("Note not found.");
+    const data = await apiRequest<Note | { note?: Note }>(
+      `/api/notes/${encodeURIComponent(id)}`,
+      { method: "GET" },
+    );
+
+    if (data && "note" in data && data.note) {
+      return data.note;
     }
-    return toPublicNote(found);
+    return data as Note;
   } catch (error) {
     if (error instanceof Error) {
       throw error;
@@ -110,28 +45,23 @@ export async function getNote(id: string): Promise<Note> {
 
 export async function createNote(input: NoteInput): Promise<Note> {
   try {
-    await delay();
-    const user = requireCurrentUser();
     const trimmedTitle = input.title.trim();
     if (!trimmedTitle) {
       throw new Error("Title is required.");
     }
 
-    const now = new Date().toISOString();
-    const newNote: StoredNote = {
-      id: generateId(),
-      userId: user.id,
-      title: trimmedTitle,
-      content: input.content,
-      createdAt: now,
-      updatedAt: now,
-    };
+    const data = await apiRequest<Note | { note?: Note }>("/api/notes", {
+      method: "POST",
+      body: {
+        title: trimmedTitle,
+        content: input.content,
+      },
+    });
 
-    const allNotes = readNotesStorage();
-    allNotes.unshift(newNote);
-    writeNotesStorage(allNotes);
-
-    return toPublicNote(newNote);
+    if (data && "note" in data && data.note) {
+      return data.note;
+    }
+    return data as Note;
   } catch (error) {
     if (error instanceof Error) {
       throw error;
@@ -142,31 +72,26 @@ export async function createNote(input: NoteInput): Promise<Note> {
 
 export async function updateNote(id: string, input: NoteInput): Promise<Note> {
   try {
-    await delay();
-    const user = requireCurrentUser();
     const trimmedTitle = input.title.trim();
     if (!trimmedTitle) {
       throw new Error("Title is required.");
     }
 
-    const allNotes = readNotesStorage();
-    const index = allNotes.findIndex((note) => note.id === id && note.userId === user.id);
-    if (index === -1) {
-      throw new Error("Note not found.");
+    const data = await apiRequest<Note | { note?: Note }>(
+      `/api/notes/${encodeURIComponent(id)}`,
+      {
+        method: "PUT",
+        body: {
+          title: trimmedTitle,
+          content: input.content,
+        },
+      },
+    );
+
+    if (data && "note" in data && data.note) {
+      return data.note;
     }
-
-    const existing = allNotes[index];
-    const updated: StoredNote = {
-      ...existing,
-      title: trimmedTitle,
-      content: input.content,
-      updatedAt: new Date().toISOString(),
-    };
-
-    allNotes[index] = updated;
-    writeNotesStorage(allNotes);
-
-    return toPublicNote(updated);
+    return data as Note;
   } catch (error) {
     if (error instanceof Error) {
       throw error;
@@ -177,16 +102,9 @@ export async function updateNote(id: string, input: NoteInput): Promise<Note> {
 
 export async function deleteNote(id: string): Promise<void> {
   try {
-    await delay();
-    const user = requireCurrentUser();
-    const allNotes = readNotesStorage();
-    const exists = allNotes.some((note) => note.id === id && note.userId === user.id);
-    if (!exists) {
-      throw new Error("Note not found.");
-    }
-
-    const remaining = allNotes.filter((note) => !(note.id === id && note.userId === user.id));
-    writeNotesStorage(remaining);
+    await apiRequest<void>(`/api/notes/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
   } catch (error) {
     if (error instanceof Error) {
       throw error;

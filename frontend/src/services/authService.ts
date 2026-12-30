@@ -1,109 +1,64 @@
 import type { User } from "../types";
+import {
+  apiRequest,
+  clearSessionStorage,
+  CURRENT_USER_KEY,
+  getStoredToken,
+  setStoredToken,
+} from "./apiClient";
 
-interface StoredUser extends User {
-  password: string;
+export { CURRENT_USER_KEY };
+
+interface AuthResponse {
+  token?: string;
+  user?: User;
 }
 
-export const CURRENT_USER_KEY = "mern_notes_current_user";
-const USERS_KEY = "mern_notes_users";
-const MOCK_DELAY_MS = 150;
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function delay(ms: number = MOCK_DELAY_MS): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function generateId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function readStorage<T>(key: string, fallback: T): T {
+function writeStoredUser(user: User): void {
   try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) {
-      return fallback;
-    }
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeStorage<T>(key: string, value: T): void {
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value));
+    window.localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
   } catch {
     throw new Error("Unable to access browser storage. Please check storage permissions.");
   }
 }
 
-function removeStorage(key: string): void {
-  try {
-    window.localStorage.removeItem(key);
-  } catch {
-    throw new Error("Unable to clear session from browser storage.");
+function extractUser(payload: AuthResponse | User): User {
+  if ("user" in payload && payload.user) {
+    return payload.user;
   }
-}
-
-function isValidUserShape(value: unknown): value is User {
-  if (!value || typeof value !== "object") {
-    return false;
-  }
-  const candidate = value as Record<string, unknown>;
-  return (
+  const candidate = payload as User;
+  if (
     typeof candidate.id === "string" &&
     typeof candidate.name === "string" &&
     typeof candidate.email === "string"
-  );
-}
-
-function toPublicUser(user: StoredUser): User {
-  return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-  };
+  ) {
+    return {
+      id: candidate.id,
+      name: candidate.name,
+      email: candidate.email,
+    };
+  }
+  throw new Error("Invalid user response from server.");
 }
 
 export async function signup(name: string, email: string, password: string): Promise<User> {
   try {
-    await delay();
-    const trimmedName = name.trim();
-    const normalizedEmail = email.trim().toLowerCase();
+    const data = await apiRequest<AuthResponse>("/api/auth/signup", {
+      method: "POST",
+      requiresAuth: false,
+      body: {
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+      },
+    });
 
-    if (!trimmedName) {
-      throw new Error("Name is required.");
+    if (data.token) {
+      setStoredToken(data.token);
     }
-    if (!EMAIL_REGEX.test(normalizedEmail)) {
-      throw new Error("Please enter a valid email address.");
-    }
-    if (password.length < 8) {
-      throw new Error("Password must be at least 8 characters long.");
-    }
-
-    const users = readStorage<StoredUser[]>(USERS_KEY, []);
-    const existing = users.find((u) => u.email.toLowerCase() === normalizedEmail);
-    if (existing) {
-      throw new Error("An account with this email already exists.");
-    }
-
-    const newUser: StoredUser = {
-      id: generateId(),
-      name: trimmedName,
-      email: normalizedEmail,
-      password,
-    };
-
-    users.push(newUser);
-    writeStorage(USERS_KEY, users);
-
-    const publicUser = toPublicUser(newUser);
-    writeStorage(CURRENT_USER_KEY, publicUser);
-    return publicUser;
+    const user = extractUser(data);
+    writeStoredUser(user);
+    return user;
   } catch (error) {
     if (error instanceof Error) {
       throw error;
@@ -114,28 +69,21 @@ export async function signup(name: string, email: string, password: string): Pro
 
 export async function login(email: string, password: string): Promise<User> {
   try {
-    await delay();
-    const normalizedEmail = email.trim().toLowerCase();
+    const data = await apiRequest<AuthResponse>("/api/auth/login", {
+      method: "POST",
+      requiresAuth: false,
+      body: {
+        email: email.trim().toLowerCase(),
+        password,
+      },
+    });
 
-    if (!EMAIL_REGEX.test(normalizedEmail)) {
-      throw new Error("Please enter a valid email address.");
+    if (data.token) {
+      setStoredToken(data.token);
     }
-    if (password.length < 8) {
-      throw new Error("Password must be at least 8 characters long.");
-    }
-
-    const users = readStorage<StoredUser[]>(USERS_KEY, []);
-    const matched = users.find(
-      (u) => u.email.toLowerCase() === normalizedEmail && u.password === password,
-    );
-
-    if (!matched) {
-      throw new Error("Invalid email or password.");
-    }
-
-    const publicUser = toPublicUser(matched);
-    writeStorage(CURRENT_USER_KEY, publicUser);
-    return publicUser;
+    const user = extractUser(data);
+    writeStoredUser(user);
+    return user;
   } catch (error) {
     if (error instanceof Error) {
       throw error;
@@ -146,33 +94,35 @@ export async function login(email: string, password: string): Promise<User> {
 
 export async function logout(): Promise<void> {
   try {
-    await delay(80);
-    removeStorage(CURRENT_USER_KEY);
-  } catch (error) {
-    if (error instanceof Error) {
-      throw error;
+    if (getStoredToken()) {
+      await apiRequest<void>("/api/auth/logout", {
+        method: "POST",
+        requiresAuth: true,
+      });
     }
-    throw new Error("Unable to sign out. Please try again.", { cause: error });
+  } catch {
+    // Clear local session even if the server logout call fails.
+  } finally {
+    clearSessionStorage();
   }
 }
 
 export async function getCurrentUser(): Promise<User | null> {
   try {
-    const stored = readStorage<unknown>(CURRENT_USER_KEY, null);
-    if (!isValidUserShape(stored)) {
+    const token = getStoredToken();
+    if (!token) {
       return null;
     }
-    const users = readStorage<StoredUser[]>(USERS_KEY, []);
-    const exists = users.find((u) => u.id === stored.id);
-    if (!exists) {
-      removeStorage(CURRENT_USER_KEY);
-      return null;
-    }
-    return toPublicUser(exists);
-  } catch (error) {
-    if (error instanceof Error) {
-      throw error;
-    }
-    throw new Error("Unable to restore user session.", { cause: error });
+
+    const data = await apiRequest<AuthResponse | User>("/api/auth/me", {
+      method: "GET",
+      requiresAuth: true,
+    });
+    const user = extractUser(data);
+    writeStoredUser(user);
+    return user;
+  } catch {
+    clearSessionStorage();
+    return null;
   }
 }
