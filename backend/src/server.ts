@@ -1,12 +1,14 @@
 import "dotenv/config";
 import app from "./app";
 import { checkDbConnection } from "./config/db";
+import { getJwtConfig } from "./config/env";
 import { logger } from "./config/logger";
 
 const PORT: number = Number(process.env.PORT) || 5000;
 
 async function startServer(): Promise<void> {
   try {
+    getJwtConfig();
     await checkDbConnection();
     app.listen(PORT, (error?: Error) => {
       if (error) {
@@ -16,7 +18,7 @@ async function startServer(): Promise<void> {
       logger.info(`Server running on port ${PORT}`);
     });
   } catch (error: unknown) {
-    logger.error({ err: error }, "Server startup aborted due to database error");
+    logger.error({ err: error }, "Server startup aborted");
     process.exit(1);
   }
 }
