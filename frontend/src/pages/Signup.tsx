@@ -87,7 +87,7 @@ export default function Signup() {
             <span className="auth-brand-icon" aria-hidden="true">
               <NotebookPen size={20} />
             </span>
-            <span>NotesApp</span>
+            <span>NoteFlow</span>
           </div>
           <h1 className="auth-title">Create your account</h1>
           <p className="auth-subtitle">Start organizing your thoughts in seconds.</p>

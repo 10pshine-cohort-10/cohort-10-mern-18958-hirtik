@@ -1,3 +1,5 @@
+import { AnimatePresence } from "motion/react";
+import TiltCard from "../components/TiltCard";
 import {
   useCallback,
   useEffect,
@@ -32,6 +34,7 @@ export default function Dashboard() {
   const { showToast } = useToast();
 
   const [notes, setNotes] = useState<Note[]>([]);
+  const [weekAgo] = useState<number>(() => Date.now() - 6048e5);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -258,6 +261,14 @@ export default function Dashboard() {
         />
       </div>
 
+      {!isLoading && !error && (
+        <div className="stats">
+          <div className="stat"><b>{notes.length}</b>Notes shown</div>
+          <div className="stat"><b>{notes.filter((n) => Date.parse(n.updatedAt) > weekAgo).length}</b>Updated this week</div>
+          <div className="stat"><b>{notes.reduce((t, n) => t + n.content.replace(/<[^>]*>/g, " ").split(/\s+/).filter(Boolean).length, 0)}</b>Words</div>
+        </div>
+      )}
+
       <ErrorMessage message={error} onRetry={() => void loadNotes(debouncedSearch)} />
 
       {isLoading ? (
@@ -342,14 +353,14 @@ export default function Dashboard() {
         </div>
       ) : (
         <div className="notes-grid">
-          {notes.map((note) => (
+          <AnimatePresence>{notes.map((note, index) => (
+            <TiltCard key={note.id} index={index}>
             <NoteCard
-              key={note.id}
               note={note}
               onEdit={(id) => navigate(`/notes/${id}`)}
               onDelete={(target) => setNoteToDelete(target)}
             />
-          ))}
+            </TiltCard>))}</AnimatePresence>
         </div>
       )}
 

@@ -16,12 +16,12 @@ describe("App routes", () => {
     window.history.pushState({}, "", "/");
   });
 
-  it("redirects / to /login when logged out", async () => {
+  it("redirects / to the welcome page when logged out", async () => {
     mockedAuthService.getCurrentUser.mockResolvedValueOnce(null);
 
     render(<App />);
 
-    expect(await screen.findByText("Welcome back")).toBeInTheDocument();
+    expect(await screen.findByText("Your thoughts. Beautifully organized.")).toBeInTheDocument();
   });
 
   it("renders dashboard on / when logged in", async () => {

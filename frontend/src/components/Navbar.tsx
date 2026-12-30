@@ -37,7 +37,7 @@ export default function Navbar() {
           <span className="navbar-brand-mark" aria-hidden="true">
             <NotebookPen size={20} />
           </span>
-          <span>NotesApp</span>
+          <span>NoteFlow</span>
         </Link>
 
         <nav className="navbar-links" aria-label="Primary">

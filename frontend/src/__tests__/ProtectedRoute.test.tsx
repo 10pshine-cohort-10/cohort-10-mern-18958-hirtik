@@ -14,7 +14,7 @@ describe("ProtectedRoute", () => {
     jest.clearAllMocks();
   });
 
-  it("redirects to /login when user is logged out", () => {
+  it("redirects to /welcome when user is logged out", () => {
     mockedUseAuth.mockReturnValue({
       user: null,
       isLoading: false,
@@ -26,7 +26,7 @@ describe("ProtectedRoute", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <Routes>
-          <Route path="/login" element={<div>Login Page</div>} />
+          <Route path="/welcome" element={<div>Welcome Page</div>} />
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<div>Secret Dashboard</div>} />
           </Route>
@@ -34,7 +34,7 @@ describe("ProtectedRoute", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("Login Page")).toBeInTheDocument();
+    expect(screen.getByText("Welcome Page")).toBeInTheDocument();
     expect(screen.queryByText("Secret Dashboard")).not.toBeInTheDocument();
   });
 

@@ -83,7 +83,7 @@ export default function Login() {
             <span className="auth-brand-icon" aria-hidden="true">
               <NotebookPen size={20} />
             </span>
-            <span>NotesApp</span>
+            <span>NoteFlow</span>
           </div>
           <h1 className="auth-title">Welcome back</h1>
           <p className="auth-subtitle">Sign in to access your notes across devices.</p>

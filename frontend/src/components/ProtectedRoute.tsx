@@ -16,7 +16,7 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    return <Navigate to={window.location.pathname === "/" ? "/welcome" : "/login"} replace state={{ from: location }} />;
   }
 
   return children ? <>{children}</> : <Outlet />;
