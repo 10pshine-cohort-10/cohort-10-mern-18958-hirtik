@@ -6,7 +6,7 @@ export interface ErrorMessageProps {
   onRetry?: () => void;
 }
 
-export default function ErrorMessage({ message, onRetry }: ErrorMessageProps) {
+export default function ErrorMessage({ message, onRetry }: Readonly<ErrorMessageProps>) {
   if (!message) {
     return null;
   }

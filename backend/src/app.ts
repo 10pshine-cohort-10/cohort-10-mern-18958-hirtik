@@ -8,7 +8,8 @@ import noteRoutes from "./routes/note.routes";
 
 const app: Application = express();
 app.use(pinoHttp({ logger }));
-app.use(cors());
+app.disable("x-powered-by");
+app.use(cors({ origin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173" }));
 app.use(express.json());
 
 app.get("/health", (_req: Request, res: Response) => {

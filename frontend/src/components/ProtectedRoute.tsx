@@ -7,7 +7,7 @@ export interface ProtectedRouteProps {
   children?: ReactNode;
 }
 
-export default function ProtectedRoute({ children }: ProtectedRouteProps) {
+export default function ProtectedRoute({ children }: Readonly<ProtectedRouteProps>) {
   const { user, isLoading } = useAuth();
   const location = useLocation();
 

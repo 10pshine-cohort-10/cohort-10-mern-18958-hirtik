@@ -33,7 +33,7 @@ export interface ToastProviderProps {
   children: ReactNode;
 }
 
-export function ToastProvider({ children }: ToastProviderProps) {
+export function ToastProvider({ children }: Readonly<ToastProviderProps>) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const dismissToast = useCallback((id: string) => {
@@ -58,9 +58,8 @@ export function ToastProvider({ children }: ToastProviderProps) {
       {children}
       <div className="toast-region" aria-live="polite" aria-atomic="false">
         {toasts.map((toast) => (
-          <div
+          <output
             key={toast.id}
-            role="status"
             className={`toast-item toast-item--${toast.variant}`}
           >
             <span className="toast-item__icon" aria-hidden="true">
@@ -78,7 +77,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
             >
               <X size={16} />
             </button>
-          </div>
+          </output>
         ))}
       </div>
     </ToastContext.Provider>

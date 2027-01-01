@@ -1,11 +1,10 @@
 import { lazy, Suspense } from "react";
 import { motion, MotionConfig } from "motion/react";
-import { useAuth } from "./context/AuthContext";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import Background3D from "./components/Background3D";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
-import { AuthProvider } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
 import Dashboard from "./pages/Dashboard";

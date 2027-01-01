@@ -42,7 +42,7 @@ export default function RichTextEditor({
   onChange,
   disabled = false,
   error,
-}: RichTextEditorProps) {
+}: Readonly<RichTextEditorProps>) {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({

@@ -51,22 +51,22 @@ export interface ThemeProviderProps {
   children: ReactNode;
 }
 
-export function ThemeProvider({ children }: ThemeProviderProps) {
-  const [theme, setThemeState] = useState<ThemeMode>(() => {
+export function ThemeProvider({ children }: Readonly<ThemeProviderProps>) {
+  const [theme, setTheme] = useState<ThemeMode>(() => {
     return readStoredTheme() ?? getSystemTheme();
   });
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.dataset.theme = theme;
   }, [theme]);
 
-  const setTheme = useCallback((nextTheme: ThemeMode) => {
-    setThemeState(nextTheme);
+  const changeTheme = useCallback((nextTheme: ThemeMode) => {
+    setTheme(nextTheme);
     writeStoredTheme(nextTheme);
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setThemeState((prev) => {
+    setTheme((prev) => {
       const next: ThemeMode = prev === "dark" ? "light" : "dark";
       writeStoredTheme(next);
       return next;
@@ -77,9 +77,9 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     () => ({
       theme,
       toggleTheme,
-      setTheme,
+      setTheme: changeTheme,
     }),
-    [theme, toggleTheme, setTheme],
+    [theme, toggleTheme, changeTheme],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

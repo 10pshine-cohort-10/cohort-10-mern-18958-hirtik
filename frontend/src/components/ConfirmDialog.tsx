@@ -21,8 +21,8 @@ export default function ConfirmDialog({
   isConfirming = false,
   onConfirm,
   onCancel,
-}: ConfirmDialogProps) {
-  const panelRef = useRef<HTMLDivElement | null>(null);
+}: Readonly<ConfirmDialogProps>) {
+  const panelRef = useRef<HTMLDialogElement>(null);
   const cancelButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -71,23 +71,25 @@ export default function ConfirmDialog({
   }
 
   return (
-    <div
-      className="dialog-backdrop"
-      role="presentation"
-      onClick={() => {
-        if (!isConfirming) {
-          onCancel();
-        }
-      }}
-    >
-      <div
+    <div className="dialog-backdrop">
+      <button
+        type="button"
+        className="dialog-scrim"
+        aria-hidden="true"
+        tabIndex={-1}
+        onClick={() => {
+          if (!isConfirming) {
+            onCancel();
+          }
+        }}
+      />
+      <dialog
         ref={panelRef}
         className="dialog-panel"
-        role="dialog"
+        open
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-message"
-        onClick={(event) => event.stopPropagation()}
       >
         <h2 id="confirm-dialog-title" className="dialog-title">
           {title}
@@ -114,7 +116,7 @@ export default function ConfirmDialog({
             {isConfirming ? "Working..." : confirmLabel}
           </button>
         </div>
-      </div>
+      </dialog>
     </div>
   );
 }

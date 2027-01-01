@@ -3,3 +3,6 @@ dist/
 .env
 *.log
 coverage/
+
+.scannerwork/
+hs_err_pid*.log

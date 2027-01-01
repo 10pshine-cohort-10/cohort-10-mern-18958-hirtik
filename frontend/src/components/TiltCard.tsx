@@ -1,7 +1,7 @@
 import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import type { ReactNode, PointerEvent } from "react";
 
-export default function TiltCard({ children, index }: { children: ReactNode; index: number }) {
+export default function TiltCard({ children, index }: Readonly<{ children: ReactNode; index: number }>) {
   const reduce = useReducedMotion();
   const x = useMotionValue(0);
   const y = useMotionValue(0);

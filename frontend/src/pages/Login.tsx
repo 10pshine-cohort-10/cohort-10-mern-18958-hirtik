@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { EMAIL_REGEX } from "../utils/validation";
+import { useState, type SubmitEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, NotebookPen } from "lucide-react";
 import ErrorMessage from "../components/ErrorMessage";
@@ -12,7 +13,6 @@ interface LoginErrors {
   password?: string;
 }
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Login() {
   const { user, isLoading, login } = useAuth();
@@ -46,7 +46,7 @@ export default function Login() {
     return errors;
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (isSubmitting) {
       return;
@@ -65,7 +65,7 @@ export default function Login() {
       showToast("Signed in successfully.", "success");
       const state = location.state as { from?: { pathname?: string } } | null;
       const redirectTo = state?.from?.pathname || "/";
-      navigate(redirectTo, { replace: true });
+      void navigate(redirectTo, { replace: true });
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Unable to sign in. Please try again.";
