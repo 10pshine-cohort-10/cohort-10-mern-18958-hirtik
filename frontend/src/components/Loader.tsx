@@ -5,7 +5,7 @@ export interface LoaderProps {
   fullScreen?: boolean;
 }
 
-export default function Loader({ label = "Loading...", fullScreen = false }: LoaderProps) {
+export default function Loader({ label = "Loading...", fullScreen = false }: Readonly<LoaderProps>) {
   return (
     <div
       className={fullScreen ? "loader-container loader-fullscreen" : "loader-container"}

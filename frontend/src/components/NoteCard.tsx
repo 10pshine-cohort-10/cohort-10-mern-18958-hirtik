@@ -45,26 +45,23 @@ function formatRelativeDate(isoDate: string): string {
   return "Just now";
 }
 
-export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
+export default function NoteCard({ note, onEdit, onDelete }: Readonly<NoteCardProps>) {
   const plainText = extractPlainText(note.content);
   const relativeDate = formatRelativeDate(note.updatedAt);
 
   return (
     <article className="note-card">
-      <div
-        className="note-card-body"
-        role="button"
-        tabIndex={0}
-        aria-label={`Open note ${note.title}`}
-        onClick={() => onEdit(note.id)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            onEdit(note.id);
-          }
-        }}
-      >
-        <h3 className="note-card-title">{note.title}</h3>
+      <div className="note-card-body">
+        <h3 className="note-card-title">
+          <button
+            type="button"
+            className="note-card-open"
+            aria-label={`Open note ${note.title}`}
+            onClick={() => onEdit(note.id)}
+          >
+            {note.title}
+          </button>
+        </h3>
         <p className={plainText ? "note-card-preview" : "note-card-preview note-card-empty"}>
           {plainText || "No content"}
         </p>

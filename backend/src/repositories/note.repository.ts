@@ -3,7 +3,7 @@ import { pool } from "../config/db";
 import type { NoteRow } from "../types/note.types";
 
 function escapeLikePattern(term: string): string {
-  return term.replace(/[\\%_]/g, "\\$&");
+  return term.replace(/[\\%_]/g, String.raw`\$&`);
 }
 
 /**

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Check, Save } from "lucide-react";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -13,7 +13,7 @@ interface NoteEditorFormProps {
   noteId?: string;
 }
 
-function NoteEditorForm({ noteId }: NoteEditorFormProps) {
+function NoteEditorForm({ noteId }: Readonly<NoteEditorFormProps>) {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const isNew = !noteId;
@@ -74,7 +74,6 @@ function NoteEditorForm({ noteId }: NoteEditorFormProps) {
     }
     function handleBeforeUnload(event: BeforeUnloadEvent): void {
       event.preventDefault();
-      event.returnValue = "";
     }
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => {
@@ -82,7 +81,7 @@ function NoteEditorForm({ noteId }: NoteEditorFormProps) {
     };
   }, [isDirty]);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (isSaving) {
       return;
@@ -107,7 +106,7 @@ function NoteEditorForm({ noteId }: NoteEditorFormProps) {
       }
       setInitialTitle(trimmedTitle);
       setInitialContent(content);
-      navigate("/", { replace: true });
+      void navigate("/", { replace: true });
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Failed to save note. Please try again.";
@@ -122,7 +121,7 @@ function NoteEditorForm({ noteId }: NoteEditorFormProps) {
       setShowLeaveConfirm(true);
       return;
     }
-    navigate("/");
+    void navigate("/");
   }
 
   if (isLoading) {
@@ -136,13 +135,18 @@ function NoteEditorForm({ noteId }: NoteEditorFormProps) {
         <button
           type="button"
           className="editor-btn editor-btn-secondary"
-          onClick={() => navigate("/")}
+          onClick={() => void navigate("/")}
         >
           <ArrowLeft size={20} aria-hidden="true" />
           <span>Back to Dashboard</span>
         </button>
       </div>
     );
+  }
+
+  let statusText = isDirty ? "Unsaved changes" : "Saved";
+  if (isSaving) {
+    statusText = "Saving...";
   }
 
   return (
@@ -158,7 +162,7 @@ function NoteEditorForm({ noteId }: NoteEditorFormProps) {
             aria-hidden="true"
           />
           <span>
-            {isSaving ? "Saving..." : isDirty ? "Unsaved changes" : "Saved"}
+            {statusText}
           </span>
           {!isSaving && !isDirty ? <Check size={16} aria-hidden="true" /> : null}
         </div>
@@ -226,7 +230,7 @@ function NoteEditorForm({ noteId }: NoteEditorFormProps) {
         cancelLabel="Keep editing"
         onConfirm={() => {
           setShowLeaveConfirm(false);
-          navigate("/");
+          void navigate("/");
         }}
         onCancel={() => setShowLeaveConfirm(false)}
       />

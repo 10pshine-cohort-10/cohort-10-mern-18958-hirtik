@@ -18,7 +18,7 @@ export default function Navbar() {
     setIsLoggingOut(true);
     try {
       await logout();
-      navigate("/login", { replace: true });
+      void navigate("/login", { replace: true });
     } catch {
       setIsLoggingOut(false);
     }
@@ -37,7 +37,7 @@ export default function Navbar() {
           <span className="navbar-brand-mark" aria-hidden="true">
             <NotebookPen size={20} />
           </span>
-          <span>NotesApp</span>
+          <span>NoteFlow</span>
         </Link>
 
         <nav className="navbar-links" aria-label="Primary">

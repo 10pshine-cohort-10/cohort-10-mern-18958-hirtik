@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { EMAIL_REGEX } from "../utils/validation";
+import { useState, type SubmitEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, NotebookPen } from "lucide-react";
 import ErrorMessage from "../components/ErrorMessage";
@@ -13,7 +14,20 @@ interface SignupErrors {
   password?: string;
 }
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validate(name: string, email: string, password: string): SignupErrors {
+  const errors: SignupErrors = {};
+  if (!name.trim()) {
+    errors.name = "Name is required.";
+  }
+  if (!EMAIL_REGEX.test(email.trim())) {
+    errors.email = "Please enter a valid email address.";
+  }
+  if (password.length < 8) {
+    errors.password = "Password must be at least 8 characters.";
+  }
+  return errors;
+}
 
 export default function Signup() {
   const { user, isLoading, signup } = useAuth();
@@ -36,28 +50,20 @@ export default function Signup() {
     return <Navigate to="/" replace />;
   }
 
-  function validate(): SignupErrors {
-    const errors: SignupErrors = {};
-    if (!name.trim()) {
-      errors.name = "Name is required.";
+  function clearError(field: keyof SignupErrors): void {
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
     }
-    if (!EMAIL_REGEX.test(email.trim())) {
-      errors.email = "Please enter a valid email address.";
-    }
-    if (password.length < 8) {
-      errors.password = "Password must be at least 8 characters.";
-    }
-    return errors;
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (isSubmitting) {
       return;
     }
     setServerError("");
 
-    const errors = validate();
+    const errors = validate(name, email, password);
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       return;
@@ -67,7 +73,7 @@ export default function Signup() {
     try {
       await signup(name, email, password);
       showToast("Account created successfully.", "success");
-      navigate("/", { replace: true });
+      void navigate("/", { replace: true });
     } catch (error) {
       const message =
         error instanceof Error
@@ -87,7 +93,7 @@ export default function Signup() {
             <span className="auth-brand-icon" aria-hidden="true">
               <NotebookPen size={20} />
             </span>
-            <span>NotesApp</span>
+            <span>NoteFlow</span>
           </div>
           <h1 className="auth-title">Create your account</h1>
           <p className="auth-subtitle">Start organizing your thoughts in seconds.</p>
@@ -108,9 +114,7 @@ export default function Signup() {
               value={name}
               onChange={(event) => {
                 setName(event.target.value);
-                if (fieldErrors.name) {
-                  setFieldErrors((prev) => ({ ...prev, name: undefined }));
-                }
+                clearError("name");
               }}
               aria-invalid={Boolean(fieldErrors.name)}
               aria-describedby={fieldErrors.name ? "signup-name-error" : undefined}
@@ -136,9 +140,7 @@ export default function Signup() {
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value);
-                if (fieldErrors.email) {
-                  setFieldErrors((prev) => ({ ...prev, email: undefined }));
-                }
+                clearError("email");
               }}
               aria-invalid={Boolean(fieldErrors.email)}
               aria-describedby={fieldErrors.email ? "signup-email-error" : undefined}
@@ -169,9 +171,7 @@ export default function Signup() {
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value);
-                  if (fieldErrors.password) {
-                    setFieldErrors((prev) => ({ ...prev, password: undefined }));
-                  }
+                clearError("password");
                 }}
                 aria-invalid={Boolean(fieldErrors.password)}
                 aria-describedby={fieldErrors.password ? "signup-password-error" : undefined}

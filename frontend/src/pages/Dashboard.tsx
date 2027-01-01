@@ -1,3 +1,5 @@
+import { AnimatePresence } from "motion/react";
+import TiltCard from "../components/TiltCard";
 import {
   useCallback,
   useEffect,
@@ -32,6 +34,7 @@ export default function Dashboard() {
   const { showToast } = useToast();
 
   const [notes, setNotes] = useState<Note[]>([]);
+  const [weekAgo] = useState<number>(() => Date.now() - 6048e5);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -124,7 +127,7 @@ export default function Dashboard() {
       link.download = `notes-export-${dateStr}.json`;
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
+      link.remove();
       URL.revokeObjectURL(url);
       showToast(`Exported ${notes.length} note(s).`, "success");
     } catch {
@@ -150,7 +153,7 @@ export default function Dashboard() {
       }
 
       if (!Array.isArray(parsed)) {
-        throw new Error("Import file must contain a JSON array of notes.");
+        throw new TypeError("Import file must contain a JSON array of notes.");
       }
 
       const validItems = parsed.filter(isValidImportItem);
@@ -158,18 +161,16 @@ export default function Dashboard() {
         throw new Error("No valid notes found in the import file.");
       }
 
-      let createdCount = 0;
-      for (const item of validItems) {
+      // Notes are created one at a time so their order is kept.
+      const createdCount = await validItems.reduce<Promise<number>>(async (previous, item) => {
+        const count = await previous;
         try {
-          await notesService.createNote({
-            title: item.title.trim(),
-            content: item.content ?? "",
-          });
-          createdCount += 1;
+          await notesService.createNote({ title: item.title.trim(), content: item.content ?? "" });
+          return count + 1;
         } catch {
-          // Continue importing remaining notes.
+          return count; // Continue importing the remaining notes.
         }
-      }
+      }, Promise.resolve(0));
 
       await loadNotes(debouncedSearch);
       const skippedCount = parsed.length - createdCount;
@@ -235,7 +236,7 @@ export default function Dashboard() {
           <button
             type="button"
             className="dashboard-btn dashboard-btn-primary"
-            onClick={() => navigate("/notes/new")}
+            onClick={() => void navigate("/notes/new")}
           >
             <Plus size={20} aria-hidden="true" />
             <span>New note</span>
@@ -258,9 +259,17 @@ export default function Dashboard() {
         />
       </div>
 
+      {!isLoading && !error && (
+        <div className="stats">
+          <div className="stat"><b>{notes.length}</b>Notes shown</div>
+          <div className="stat"><b>{notes.filter((n) => Date.parse(n.updatedAt) > weekAgo).length}</b>Updated this week</div>
+          <div className="stat"><b>{notes.reduce((t, n) => t + n.content.replace(/<[^<>]*>/g, " ").split(/\s+/).filter(Boolean).length, 0)}</b>Words</div>
+        </div>
+      )}
+
       <ErrorMessage message={error} onRetry={() => void loadNotes(debouncedSearch)} />
 
-      {isLoading ? (
+      {isLoading && (
         <div className="notes-grid" aria-label="Loading notes" aria-busy="true">
           {[1, 2, 3, 4, 5, 6].map((item) => (
             <div key={item} className="note-skeleton">
@@ -271,7 +280,8 @@ export default function Dashboard() {
             </div>
           ))}
         </div>
-      ) : notes.length === 0 && !error ? (
+      )}
+      {!isLoading && notes.length === 0 && !error && (
         <div className="dashboard-empty">
           <svg
             className="dashboard-empty-svg"
@@ -333,23 +343,24 @@ export default function Dashboard() {
             <button
               type="button"
               className="dashboard-btn dashboard-btn-primary"
-              onClick={() => navigate("/notes/new")}
+              onClick={() => void navigate("/notes/new")}
             >
               <Plus size={20} aria-hidden="true" />
               <span>Create your first note</span>
             </button>
           ) : null}
         </div>
-      ) : (
+      )}
+      {!isLoading && (notes.length > 0 || error) && (
         <div className="notes-grid">
-          {notes.map((note) => (
+          <AnimatePresence>{notes.map((note, index) => (
+            <TiltCard key={note.id} index={index}>
             <NoteCard
-              key={note.id}
               note={note}
-              onEdit={(id) => navigate(`/notes/${id}`)}
+              onEdit={(id) => void navigate(`/notes/${id}`)}
               onDelete={(target) => setNoteToDelete(target)}
             />
-          ))}
+            </TiltCard>))}</AnimatePresence>
         </div>
       )}
 

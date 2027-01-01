@@ -24,3 +24,8 @@ async function startServer(): Promise<void> {
 }
 
 void startServer();
+process.on("unhandledRejection", (err) => logger.error({ err }, "Unhandled promise rejection"));
+process.on("uncaughtException", (err) => {
+  logger.fatal({ err }, "Uncaught exception");
+  process.exit(1);
+});

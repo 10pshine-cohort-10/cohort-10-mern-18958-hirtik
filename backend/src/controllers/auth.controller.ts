@@ -4,7 +4,7 @@ import { UnauthorizedError, ValidationError } from "../errors/AppError";
 import * as authService from "../services/auth.service";
 import type { LoginInput, SignupInput } from "../types/auth.types";
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 const MAX_NAME_LENGTH = 100;
 const MAX_EMAIL_LENGTH = 255;
 const MIN_PASSWORD_LENGTH = 8;
@@ -95,7 +95,7 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
 /**
  * POST /api/auth/logout
  */
-export async function logout(_req: Request, res: Response, next: NextFunction): Promise<void> {
+export function logout(_req: Request, res: Response, next: NextFunction): void {
   try {
     logger.info("Stateless logout completed");
     res.status(200).json({ message: "Logged out successfully" });

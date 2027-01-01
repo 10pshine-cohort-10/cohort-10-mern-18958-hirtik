@@ -7,7 +7,7 @@ export interface ProtectedRouteProps {
   children?: ReactNode;
 }
 
-export default function ProtectedRoute({ children }: ProtectedRouteProps) {
+export default function ProtectedRoute({ children }: Readonly<ProtectedRouteProps>) {
   const { user, isLoading } = useAuth();
   const location = useLocation();
 
@@ -16,7 +16,7 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    return <Navigate to={window.location.pathname === "/" ? "/welcome" : "/login"} replace state={{ from: location }} />;
   }
 
   return children ? <>{children}</> : <Outlet />;
